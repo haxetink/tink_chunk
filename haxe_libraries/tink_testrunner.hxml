@@ -1,7 +1,7 @@
-# @install: lix --silent download "gh://github.com/haxetink/tink_testrunner#96c1649e83a5409b71bf0334b1387ec041ac9adb" into tink_testrunner/0.9.0/github/96c1649e83a5409b71bf0334b1387ec041ac9adb
+# @install: lix --silent download "gh://github.com/haxetink/tink_testrunner#1c09ec7eeb12e0cc28877c6e084365bef0e37181" into tink_testrunner/0.9.0/github/1c09ec7eeb12e0cc28877c6e084365bef0e37181
 -lib ansi
 -lib tink_macro
 -lib tink_streams
--cp ${HAXE_LIBCACHE}/tink_testrunner/0.9.0/github/96c1649e83a5409b71bf0334b1387ec041ac9adb/src
+-cp ${HAXE_LIBCACHE}/tink_testrunner/0.9.0/github/1c09ec7eeb12e0cc28877c6e084365bef0e37181/src
 -D tink_testrunner=0.9.0
 --macro addGlobalMetadata('ANSI.Attribute', "@:native('ANSIAttribute')", false)

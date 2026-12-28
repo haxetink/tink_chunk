@@ -140,11 +140,15 @@ class ChunkTools {
 	
 	public static function writeDoubleLE(v:Float):Chunk {
 		#if lua
-		var data = untyped __lua__('("<d"):pack({0})', v);
-		var bytes = Bytes.alloc(8);
-		for(i in 0...8) bytes.set(i, lua.NativeStringTools.byte(data, i+1));
-		return bytes;
-		#elseif python
+		// string.pack only exists from Lua 5.3 on
+		if(untyped __lua__('_G.string.pack') != null) {
+			var data = untyped __lua__('_G.string.pack("<d", {0})', v);
+			var bytes = Bytes.alloc(8);
+			for(i in 0...8) bytes.set(i, lua.NativeStringTools.byte(data, i+1));
+			return bytes;
+		}
+		#end
+		#if python
 		return Bytes.ofData(PythonStruct.pack('<d', v));
 		#else
 		var bytes = Bytes.alloc(8);

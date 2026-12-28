@@ -138,6 +138,55 @@ class ChunkTools {
 		#end
 	}
 	
+	#if lua
+	// IEEE 754 encoding with float arithmetic only: every step is exact,
+	// since it only scales by powers of two and splits integers below 2^53.
+	static function luaWriteDoubleLE(v:Float):Chunk {
+		var two32 = 4294967296.0;
+		var sign = if(v < 0 || (v == 0 && 1 / v < 0)) 1 else 0;
+		var exp:Float, mant:Float;
+		if(Math.isNaN(v)) {
+			sign = 0;
+			exp = 0x7ff;
+			mant = Math.pow(2, 51);
+		} else {
+			var a = Math.abs(v);
+			if(!Math.isFinite(a)) {
+				exp = 0x7ff;
+				mant = 0;
+			} else if(a == 0) {
+				exp = 0;
+				mant = 0;
+			} else {
+				var e = Math.floor(Math.log(a) / Math.log(2));
+				if(Math.pow(2, e) > a) e--;
+				if(Math.pow(2, e + 1) <= a) e++;
+				if(e < -1022) { // subnormal
+					exp = 0;
+					mant = a * Math.pow(2, 1022) * Math.pow(2, 52);
+				} else {
+					exp = e + 1023;
+					mant = (a / Math.pow(2, e) - 1) * Math.pow(2, 52);
+				}
+			}
+		}
+		var lo = mant % two32;
+		var hi = sign * Math.pow(2, 31) + exp * Math.pow(2, 20) + (mant - lo) / two32;
+		var bytes = Bytes.alloc(8);
+		for(i in 0...4) {
+			var b = lo % 256;
+			bytes.set(i, Std.int(b));
+			lo = (lo - b) / 256;
+		}
+		for(i in 4...8) {
+			var b = hi % 256;
+			bytes.set(i, Std.int(b));
+			hi = (hi - b) / 256;
+		}
+		return bytes;
+	}
+	#end
+
 	public static function writeDoubleLE(v:Float):Chunk {
 		#if lua
 		// string.pack only exists from Lua 5.3 on
@@ -147,8 +196,9 @@ class ChunkTools {
 			for(i in 0...8) bytes.set(i, lua.NativeStringTools.byte(data, i+1));
 			return bytes;
 		}
-		#end
-		#if python
+		// FPHelper.doubleToI64 loses precision on Lua 5.2, so encode by hand
+		return luaWriteDoubleLE(v);
+		#elseif python
 		return Bytes.ofData(PythonStruct.pack('<d', v));
 		#else
 		var bytes = Bytes.alloc(8);
